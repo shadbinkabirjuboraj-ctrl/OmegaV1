@@ -1,12 +1,14 @@
-userMark = int(input("Enter your Mark: "))
+def myFunction(x,y):
+    return x + y
+def myFunction2(z):
+    if z < 0:
+        return "Negative"
+    elif z > 0:
+        return "Positive"
+    else:
+        return "Zero"
 
-if userMark < 50:
-    print("fail")
-elif userMark >= 50 and userMark < 60:
-    print("Grade D")
-elif userMark >= 60 and userMark < 70:
-    print("Grade C")
-elif userMark >= 70 and userMark < 80:
-    print("Grade B")
-elif userMark >= 80 and userMark <= 100:
-    print("Grade A")
+x, y = int(input("Enter 1st number: ")), int(input("Enter 1st number: "))
+result = myFunction(x, y)
+print(result)
+print(myFunction2(result))
