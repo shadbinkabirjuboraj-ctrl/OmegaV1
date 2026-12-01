@@ -1,5 +1,5 @@
-import requests
+with open('wordsample.txt', 'r') as f:
+    dataset = f.read()
 
-response = requests.get('https://opennetworking.org/software-defined-standards/overview/')
-print(response.status_code)
-print(response.text[: 200])
+print(dataset)
+print(dataset.count('Python'))
