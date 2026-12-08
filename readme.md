@@ -13,3 +13,11 @@ Phase 1:
 [ ] Completed a Ollama project with responsive ability with rememberace capability.
 
 COMPLETED ON 6.12.2026
+
+Phase 2:
+[ ] learnt about the core concept of web searching. 
+[ ] learnt how to download and access web pages
+[ ] learnt how to extract readable texts from websites.
+[ ] learnt how to make interective script to search on internet using DDGS
+
+COMPLETED ON 8.12.2026
