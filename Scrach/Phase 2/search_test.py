@@ -1,4 +1,5 @@
 from ddgs import DDGS
+from Prompt import *
 
 def get_response(user_input):
     try:

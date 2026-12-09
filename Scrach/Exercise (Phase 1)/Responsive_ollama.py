@@ -3,11 +3,9 @@ import ollama
 print("!!COMMANDS!!\n1. To exit type '/exit'\n2. To clear type '/clear'\n3. To check history type '/history'")
 messages = []
 
-
 messages.append({
     "role": "system", "content": "You are Omega, a concise assistant."
 })
-
 messages.append({
     "role": "user","content": "My name is Shadbin."
 })
@@ -16,7 +14,6 @@ try:
         model="llama3.1:8b",
         messages=messages
     )
-
     messages.append({
         "role": "assistant",
         "content": response.message.content
@@ -47,8 +44,7 @@ while True:
                 messages=messages,
                 stream=True,
                 options={
-                    "stream": True,
-                    "temperature": 1.2
+                    "temperature": 0.2
                 }
             )
             full_response = ""
