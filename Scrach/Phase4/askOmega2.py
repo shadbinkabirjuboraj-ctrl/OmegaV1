@@ -1,14 +1,13 @@
 import ollama
-from Prompt import SYSTEM_PROMPT, USER_DETAILS
-from FormatSource import format_souce
-# from test_question import test_questions_1
+from Scrach.Phase3.Prompt import SYSTEM_PROMPT, USER_DETAILS
+from main_formated import Final_formated_source
 
 messages = [{"role": "system","content": USER_DETAILS}]
 source_list = []
 
 def askOmegaSource(question):
     try:
-        clean_text_str = format_souce(question)
+        clean_text_str = Final_formated_source(question)
         combined_text = (question + clean_text_str)
         messages.append({"role": "user","content": combined_text})
         temp_message = messages.copy()
@@ -60,14 +59,11 @@ while True:
             for x,y in enumerate(source_list, start=1):
                 print(f"{x}. {y}")
                 print("===" *50)
+                print("===" *50)
+                print("===" *50)
         elif "/source" in userinput:
             response_source = askOmegaSource(userinput)
             print(response_source)
-            # for x,y in enumerate(test_questions_1, start=1):
-            #     response_souce = askOmegaSource(y)
-            #     with open("test3_answers.txt", "a") as f:
-            #         f.write(f"{x}. {response_souce}\n")
-            #     print(f"{x}. {response_souce}\n")
         elif userinput is not None:
             response_user = askOmegaUser(userinput)
             print(response_user)

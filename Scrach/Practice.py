@@ -1,5 +1,2 @@
-with open('wordsample.txt', 'r') as f:
-    dataset = f.read()
-
-print(dataset)
-print(dataset.count('Python'))
+for x in range(0,10):
+    print(x)

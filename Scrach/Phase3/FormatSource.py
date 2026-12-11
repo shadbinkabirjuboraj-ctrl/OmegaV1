@@ -9,7 +9,6 @@ def format_souce(question):
         source = f"[{x}] Title: {title}\nULR: {url}\nDescription: {description[:5000]}"
         formated_results.append(source)
     return "\n\n".join(formated_results)
-# results = DDGS().text(userinput,max_results=10)
-# clean_answer_string = format_souce(results)
-# print(clean_answer_string)
-# print(type(clean_answer_string))
+clean_answer_string = format_souce(" machine learning")
+print(clean_answer_string)
+print(type(clean_answer_string))
