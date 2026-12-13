@@ -3,9 +3,12 @@ from sentence_transformers import SentenceTransformer
 
 model = SentenceTransformer('all-MiniLM-l6-v2')
 client = chromadb.EphemeralClient()
-collection = client.get_or_create_collection(name="Omega_Articles")
+def create_collection():
+    collection_name = f"Omega_Articles{uuid.uuid4().hex}"
+    collection = client.create_collection(collection_name)
+    return collection
 
-def add_chunks(chunks, url, title):
+def add_chunks(chunks, url, title, collection):
     chunksfromarticle = chunks
     embeddings = model.encode(chunks)
     ids = [str(uuid.uuid4()) for _ in chunksfromarticle]
@@ -21,11 +24,11 @@ def add_chunks(chunks, url, title):
     records = collection.get(include=["embeddings", "metadatas"])
     return records
 
-def retrive(question, k=6):
+def retrive(question, collection ,k=6):
     question_emmbedding = model.encode(question).tolist()
     result = collection.query(
-        query_embeddings = [question_emmbedding],
-        n_results = k,
+        query_embeddings=[question_emmbedding],
+        n_results=k,
         include=["documents", "metadatas", "distances"]
     )
     return result
