@@ -1,6 +1,7 @@
 import ollama
 from Scrach.Phase3.Prompt import SYSTEM_PROMPT, USER_DETAILS
 from main_formated import Final_formated_source
+from TestQuestions import test_questions
 
 messages = [{"role": "system","content": USER_DETAILS}]
 source_list = []
@@ -62,8 +63,11 @@ while True:
                 print("===" *50)
                 print("===" *50)
         elif "/source" in userinput:
-            response_source = askOmegaSource(userinput)
-            print(response_source)
+            for x,y in enumerate(test_questions, start=1):
+                response_source = askOmegaSource(y)
+                with open("test_answers1.txt", "a") as f:
+                    f.write(f"QUESTION: {x}\n" + response_source + "\n" +"=+#="*50 +"\n")
+                print(response_source)
         elif userinput is not None:
             response_user = askOmegaUser(userinput)
             print(response_user)

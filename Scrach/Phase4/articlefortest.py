@@ -22,7 +22,7 @@ def article(question):
                     )
             else:
                 # print(f"Error {respose.status_code}")
-                return None
+                return []
         return formated_texts
     except Exception as e:
         # print(f"Error: {e}")
