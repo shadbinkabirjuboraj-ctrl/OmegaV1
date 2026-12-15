@@ -2,7 +2,7 @@ import ollama
 from Scrach.Phase3.Prompt import SYSTEM_PROMPT, USER_DETAILS
 from main_formated import Final_formated_source
 from VectorStore import client
-from TestQuestions import test_questions
+# from TestQuestions import test_questions
 
 messages = [{"role": "system","content": USER_DETAILS}]
 source_list = []

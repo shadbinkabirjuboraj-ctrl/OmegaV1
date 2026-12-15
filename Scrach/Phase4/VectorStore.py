@@ -9,9 +9,9 @@ def create_collection():
     return collection
 
 def add_chunks(chunks, url, title, collection):
-    chunksfromarticle = chunks
+    chunks_from_article = chunks
     embeddings = model.encode(chunks)
-    ids = [str(uuid.uuid4()) for _ in chunksfromarticle]
+    ids = [str(uuid.uuid4()) for _ in chunks_from_article]
     metadata = []
     for _ in chunks:
         metadata.append({"Url": url, "Title": title})

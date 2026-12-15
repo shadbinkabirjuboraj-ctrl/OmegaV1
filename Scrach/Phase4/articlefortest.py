@@ -4,7 +4,7 @@ import trafilatura, requests
 def article(question):
     try:
         texts = DDGS().text(question, max_results=10)
-        print("DDGS results:", len(texts)) ##
+        # print("DDGS results:", len(texts))
         formated_texts = []
         for num, x in enumerate(texts, start=1):
             try:
