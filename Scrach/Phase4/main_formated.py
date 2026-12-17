@@ -4,12 +4,12 @@ from Scrach.Phase4.chunking import split_into_chunks
 
 def Final_formated_source(question):
     # chunks_from_chunking = []
-    collection_question = create_collection()
+    collection = create_collection()
     for x in article(question):
         chunk = split_into_chunks(x["CleanText"])
-        collection_from_vectorstore = add_chunks(chunk, x["URL"], x["Title"], collection_question)
+        collection_from_vectorstore = add_chunks(chunk, x["URL"], x["Title"], collection)
         # chunks_from_chunking.extend(chunk)
-    top6_results_from_vectorstore = retrive(question, collection_question)
+    top6_results_from_vectorstore = retrive(question, collection)
     num_count = 1
     final_formated_string = ""
     for i in range(len(top6_results_from_vectorstore["documents"][0])):
@@ -18,11 +18,11 @@ def Final_formated_source(question):
         final_formated_string += f"Title: {metadata['Title']}\n"
         final_formated_string += f"URL: {metadata['Url']}\n"
         final_formated_string += f"Content: {top6_results_from_vectorstore["documents"][0][i]}\n"
-        final_formated_string += f"Distance: {top6_results_from_vectorstore["distances"][0][i]}\n"
+        # final_formated_string += f"Distance: {top6_results_from_vectorstore["distances"][0][i]}\n"
         final_formated_string += "=+#=" *50
         final_formated_string += "\n"
         num_count += 1
-    return final_formated_string, collection_question.name
+    return final_formated_string, collection.name
 # final_formated_source = Final_formated_source()
 # print(final_formated_source)
 

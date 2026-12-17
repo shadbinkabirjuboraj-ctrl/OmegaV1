@@ -1,5 +1,5 @@
 import ollama
-from Scrach.Phase5.config import router_system_prompt, research_search_system_prompt
+from Scrach.Phase5.config import router_system_prompt, search_system_prompt
 from Scrach.Phase5.OmegaHistory import messages
 from Scrach.Phase5.research_directLLM_loop import research_directLLM_loop
 from Scrach.Phase5.research_search_loop import research_search_loop
@@ -7,9 +7,9 @@ from Scrach.Phase4.main_formated import Final_formated_source
 
 def search(rewrite_question, round_num=1):
     temp_history = []
-    temp_history.append({"role": "system", "content": research_search_system_prompt})
-    formated_source, collection_question = Final_formated_source(rewrite_question)
-    review_from_loop = research_search_loop(formated_source)
+    temp_history.append({"role": "system", "content": search_system_prompt})
+    formated_source, collection_name = Final_formated_source(rewrite_question)
+    review_from_loop = research_search_loop(formated_source, rewrite_question)
 
     if review_from_loop == "continue":
         try:
@@ -26,6 +26,7 @@ def search(rewrite_question, round_num=1):
                 messages=temp_history
             )
             return r.message.content
+
         except Exception as e:
             print(f"Error: {e}")
             return None
