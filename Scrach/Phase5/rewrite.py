@@ -5,8 +5,8 @@ def rewrite_query(question, conversation_history):
     temp_history = []
     temp_history.append({ "role": "system" , "content": rewrite_system_prompt })
     user_message = f"""
-    Conversation history:
-    {conversation_history}
+    recent conversation history:
+    {conversation_history[-4:]}
     
     Latest message:
     {question}
@@ -17,8 +17,8 @@ def rewrite_query(question, conversation_history):
             model="llama3.1:8b",
             messages=temp_history,
             options={
-                    "temperature": 0,
-                }
+                "temperature": 0,
+            }
         )
         clear_question = r.message.content.strip()
         return clear_question

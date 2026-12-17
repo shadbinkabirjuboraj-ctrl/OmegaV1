@@ -29,7 +29,6 @@ while True:
         elif userinput is not None:
             final_response = askOmegaUser(userinput, messages)
             if final_response is not None:
-                messages.append({"role": "user", "content": userinput})
                 messages.append({"role": "assistant", "content": final_response})
             print(final_response)
     except Exception as e:

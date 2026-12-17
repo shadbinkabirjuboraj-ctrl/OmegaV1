@@ -26,7 +26,7 @@ def article(question):
                     # print(f"Error {respose.status_code}")
                     continue
             except Exception as e:
-                print(f"URL ERROR: {e}")
+                # print(f"URL ERROR: {e}")
                 continue
         return formated_texts
     except Exception as e:

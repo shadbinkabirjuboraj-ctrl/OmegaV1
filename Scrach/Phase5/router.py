@@ -1,18 +1,20 @@
 import ollama
 from Scrach.Phase5.config import router_system_prompt, search_system_prompt
-from Scrach.Phase5.OmegaHistory import messages
+from Scrach.Phase5.OmegaHistory import messages, source_list
 from Scrach.Phase5.research_directLLM_loop import research_directLLM_loop
 from Scrach.Phase5.research_search_loop import research_search_loop
 from Scrach.Phase4.main_formated import Final_formated_source
-
+from Scrach.Phase4.VectorStore import client
 def search(rewrite_question, round_num=1):
     temp_history = []
     temp_history.append({"role": "system", "content": search_system_prompt})
     formated_source, collection_name = Final_formated_source(rewrite_question)
-    review_from_loop = research_search_loop(formated_source, rewrite_question)
+    review_from_loop = research_search_loop(formated_source, rewrite_question, round_num)
+    client.delete_collection(collection_name)
 
-    if review_from_loop == "continue":
+    if review_from_loop == "continue" or len(review_from_loop.split()) > 1:
         try:
+            source_list.append(formated_source)
             userinput = f"""
                     question:
                     {rewrite_question}
@@ -23,7 +25,10 @@ def search(rewrite_question, round_num=1):
             temp_history.append({"role": "user", "content": userinput})
             r = ollama.chat(
                 model="llama3.1:8b",
-                messages=temp_history
+                messages=temp_history,
+                options={
+                    "num_ctx": 4096,
+                }
             )
             return r.message.content
 
@@ -35,11 +40,14 @@ def search(rewrite_question, round_num=1):
 
 def direct_LLM(question, round_num = 1):
     try:
-        temp_history = messages.copy()
-        temp_history.append({"role": "user", "content": question})
+        messages.append({"role": "user", "content": question})
         r = ollama.chat(
             model="llama3.1:8b",
-            messages=temp_history
+            messages=messages,
+            options={
+                "num_ctx": 4096,
+                "num_predict": 512
+            }
         )
         response_omega_direct = r.message.content
         review_from_loop = research_directLLM_loop(response_omega_direct, round_num, messages, question)
@@ -70,6 +78,8 @@ def router_query(question, conversation_history): #user the conversation history
             messages=temp_history,
             options={
                 "temperature": 0,
+                "num_ctx": 4096,
+                "num_predict": 20
             }
         )
         strict_response = r.message.content.strip()
