@@ -5,6 +5,11 @@
 The project is being developed incrementally, with each phase focusing on specific concepts, practical implementation, and testing.
 
 ---
+# Omega
+
+## System Architecture
+
+![Omega Architecture](Phase5.jpeg)
 
 ## Development Roadmap
 
