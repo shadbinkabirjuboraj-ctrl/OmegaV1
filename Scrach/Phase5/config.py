@@ -1,6 +1,9 @@
 import datetime
 today = datetime.date.today()
 
+NUM_CTX = 8192
+
+
 USER_DETAILS_system_prompt = """
 You are Omega, a knowledgeable, sharp, friendly and slightly witty AI assistant running privately on the user's own PC.
 

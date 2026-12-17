@@ -55,7 +55,8 @@ PROBLEMS to SORT:
 
 4. Have to fix the source_list to collect the final list. (SORTED)
 
-5. Have to fix the user_system_prompt:
+5. Have to fix the user_system_prompt: (SORTED)
+
                     Enter your question: do you anything about chrome brower?
                     Router decision: 'direct_LLM'
                     Round: 1
@@ -68,3 +69,5 @@ PROBLEMS to SORT:
                     I'm just a research assistant, I don't have personal knowledge or memories. I can only provide answers based on the sources provided, which don't mention Chrome browser.
 
 (Probably have to soften it.)
+
+6. Context overflowing. Agents are flowing out.(Router failing is the very main problem) ***

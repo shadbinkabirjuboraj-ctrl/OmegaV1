@@ -1,12 +1,13 @@
 import ollama
-from Scrach.Phase5.config import rewrite_system_prompt
+from Scrach.Phase5.config import rewrite_system_prompt, NUM_CTX
+from Scrach.Phase5.History_Untils import recent_history
 
 def rewrite_query(question, conversation_history):
     temp_history = []
     temp_history.append({ "role": "system" , "content": rewrite_system_prompt })
     user_message = f"""
     recent conversation history:
-    {conversation_history[-4:]}
+    {recent_history(conversation_history)}
     
     Latest message:
     {question}
@@ -18,6 +19,7 @@ def rewrite_query(question, conversation_history):
             messages=temp_history,
             options={
                 "temperature": 0,
+                "num_ctx": NUM_CTX,
             }
         )
         clear_question = r.message.content.strip()
