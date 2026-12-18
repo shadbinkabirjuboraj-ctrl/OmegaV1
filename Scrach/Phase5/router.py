@@ -1,6 +1,4 @@
 import ollama
-from oauthlib.uri_validate import query
-
 from Scrach.Phase5.config import router_system_prompt, search_system_prompt, NUM_CTX
 from Scrach.Phase5.OmegaHistory import messages, source_list
 from Scrach.Phase5.research_directLLM_loop import research_directLLM_loop
@@ -14,6 +12,7 @@ def search(rewrite_question):
     temp_history.append({"role": "system", "content": search_system_prompt})
     query = rewrite_question
     for x in range(2):
+        print(f"Round: {x + 1}")
         formated_source, collection_name = Final_formated_source(query)
         client.delete_collection(collection_name)
         if x == 1:

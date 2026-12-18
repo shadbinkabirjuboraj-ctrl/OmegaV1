@@ -24,6 +24,7 @@ def research_directLLM_loop(response_omega, round_num, conversation_history, que
                 }
             )
             response_omega_research = r.message.content
+            print(f"Round: {round_num}")
             return response_omega_research
         return "continue"
     except Exception as e:
