@@ -55,84 +55,10 @@ The system uses a modular architecture with dedicated agents for routing, query 
 | Light pink | Language-model agents |
 | Hot pink | Reviewer agents |
 
+
 ### System Overview
 
-```mermaid
-flowchart TB
-    user(["User input"])
-    cli["askOmega3.py<br/>Terminal interface"]
-    ui["Streamlit interface<br/>app.py"]
-    main["main_phase5.py<br/>Pipeline orchestrator"]
-
-    subgraph STATE["Shared state and configuration"]
-        cfg["config.py<br/>Model settings and prompts"]
-        hist["OmegaHistory.py<br/>Conversation store"]
-        hutil["History_untils.py<br/>History helpers"]
-        hist <--> hutil
-    end
-
-    subgraph ROUTING["Routing"]
-        router["router.py<br/>Route classifier"]
-        routerLLM["Ollama agent<br/>Router prompt"]
-        decision{"Route decision"}
-        router <-->|"Prompt and reply"| routerLLM
-        router --> decision
-    end
-
-    subgraph DIRECT["Direct path"]
-        dRouter["Direct path handler"]
-        dGen["Ollama agent<br/>Main prompt"]
-        dRev["Ollama agent R<br/>Direct reviewer"]
-        dRouter --> dGen
-        dGen --> dRev
-        dRev -->|"redo, max 2"| dGen
-    end
-
-    subgraph SEARCH["Search path (RAG)"]
-        sRouter["Search path handler"]
-        rewriter["rewriter.py<br/>Query rewriting"]
-        rewriterLLM["Ollama agent<br/>Rewriter prompt"]
-        mf["main_formated.py<br/>Retrieval and formatting"]
-        sRev["Ollama agents R and R_2<br/>Retrieval reviewer"]
-        answer["Ollama agent<br/>Answer generation"]
-        sRouter --> rewriter
-        rewriter <--> rewriterLLM
-        rewriter --> mf
-        mf --> sRev
-        sRev -->|"redo, max 2"| mf
-        sRev -->|"continue"| answer
-    end
-
-    user --> cli
-    ui --> main
-    cli <--> main
-    main --> router
-    decision -->|"direct_LLM"| dRouter
-    decision -->|"search"| sRouter
-    dRev -->|"continue"| main
-    answer -->|"Cited answer"| main
-
-    cfg -.-> router
-    cfg -.-> dGen
-    cfg -.-> rewriter
-    cfg -.-> sRev
-    cfg -.-> answer
-    hutil -.-> router
-    hutil -.-> rewriter
-    hutil -.-> dGen
-
-    classDef orch fill:#4cc35b,stroke:#2c7a37,color:#000
-    classDef rag fill:#dcdcfa,stroke:#7b7bd0,color:#000
-    classDef state fill:#d98cff,stroke:#8b3fb8,color:#000
-    classDef llm fill:#f8e0ff,stroke:#b277cc,color:#000
-    classDef review fill:#ff85b8,stroke:#c2467d,color:#000
-
-    class cli,ui,main,router,dRouter,sRouter,rewriter orch
-    class mf rag
-    class cfg,hist,hutil state
-    class routerLLM,dGen,rewriterLLM,answer llm
-    class dRev,sRev review
-```
+![Omega System Architecture](Phase5.jpeg)
 
 ### Search Path in Detail
 
