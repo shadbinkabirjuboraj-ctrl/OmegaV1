@@ -311,6 +311,7 @@ Web search reliability. DDGS is an unofficial search wrapper and can be rate lim
 No true real-time data. Prices, scores and similar live values come from page text, which may be stale.
 Interface feedback. The Streamlit interface does not yet show stage-by-stage progress or a structured sources panel, because the pipeline currently returns only the final text.
 ---
+###
 Roadmap
 Structured pipeline result. Return the answer, sources, route, number of attempts and timings as one object, so the interface can display them.
 Live status updates. Add an optional progress callback to the pipeline so the interface can show "Routing", "Searching", "Reviewing" while it works.
