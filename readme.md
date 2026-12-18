@@ -1,84 +1,100 @@
-Omega: A Local, Source-Grounded AI Research Assistant
+# Omega — Local AI Research Assistant
+
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![Ollama](https://img.shields.io/badge/LLM-Ollama%20%7C%20Llama%203.1%208B-black)
 ![ChromaDB](https://img.shields.io/badge/Vector%20DB-ChromaDB-orange)
 ![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B?logo=streamlit&logoColor=white)
 ![Pytest](https://img.shields.io/badge/Tests-Pytest-0A9EDC?logo=pytest&logoColor=white)
-Omega is a research assistant that runs entirely on a personal computer. It answers questions by searching the live web, retrieving the most relevant passages, and writing a cited answer with a local language model. Conversational and arithmetic requests are handled directly, without searching.
-Every stage is a separate module with a narrow responsibility, and every language-model call has a strict output contract. Two independent reviewer agents check the work before anything is shown to the user.
+
+Omega is a local AI research assistant built with Python and Ollama. It searches the web, extracts relevant information, retrieves supporting passages and generates source-grounded answers using a locally hosted language model. Conversational and arithmetic requests are handled directly without web searches.
+
+The system uses a modular architecture with dedicated agents for routing, query rewriting, answer generation and quality review. Independent reviewer agents evaluate outputs before they are returned to the user.
+
 ---
-Table of Contents
-Key Features
-Architecture
-How a Question Is Processed
-Agents and Their Contracts
-Design Decisions
-Technology Stack
-Project Structure
-Getting Started
-Testing and Evaluation
-Project Status
-Known Limitations
-Roadmap
-Privacy
+
+## Table of Contents
+
+- [Key Features](#key-features)
+- [Architecture](#architecture)
+- [How a Question Is Processed](#how-a-question-is-processed)
+- [Agents and Their Contracts](#agents-and-their-contracts)
+- [Design Decisions](#design-decisions)
+- [Technology Stack](#technology-stack)
+- [Project Structure](#project-structure)
+- [Getting Started](#getting-started)
+- [Testing and Evaluation](#testing-and-evaluation)
+- [Project Status](#project-status)
+- [Known Limitations](#known-limitations)
+- [Roadmap](#roadmap)
+- [Privacy](#privacy)
+
 ---
-Key Features
-Local-first. The language model, embeddings and vector database all run on the user's machine. There are no API keys and no paid services.
-Source-grounded answers. Search answers use only retrieved sources, cite them as `[1]`, `[2]`, and fall back to "I couldn't find that in the sources." when the sources do not contain the answer.
-Intelligent routing. A classifier decides whether a message needs the web (`search`) or can be handled by the model alone (`direct_LLM`).
-Retrieval-augmented generation (RAG). Pages are downloaded, cleaned, split into overlapping chunks, embedded, and ranked by semantic similarity. Only the best chunks reach the model.
-Query rewriting. Follow-up questions such as "and when was it released?" become standalone search queries.
-Independent quality review. Separate reviewer agents judge direct answers and retrieved sources, and can request a bounded number of retries.
-Conversation memory. Dedicated history modules manage the conversation context passed to the agents.
-Two interfaces. A terminal chat and a Streamlit web interface, both served only on `localhost`.
+
+## Key Features
+
+- **Local-first:** Language model, embeddings and vector database run locally without paid AI APIs.
+- **Source-grounded answers:** Search responses use retrieved sources with numbered citations (`[1]`, `[2]`). Missing information triggers a predefined fallback response.
+- **Intelligent routing:** Classifies requests as `search` or `direct_LLM`.
+- **Retrieval-Augmented Generation (RAG):** Extracts, chunks, embeds and retrieves relevant web content using semantic similarity.
+- **Query rewriting:** Converts conversational follow-ups into standalone search queries.
+- **Independent quality review:** Separate reviewer agents evaluate direct answers and retrieved sources, with bounded retries.
+- **Conversation memory:** Dedicated modules manage conversation history and context.
+- **Two interfaces:** Terminal chat and a Streamlit web interface, both restricted to `localhost`.
+
 ---
-Architecture
-Colour legend
-Colour	Meaning
-Green	Orchestration and routing modules
-Lavender	RAG pipeline modules (search, chunking, vector store, formatting)
-Purple	Shared state: configuration and conversation history
-Light pink	Language-model agents that generate, classify or rewrite
-Hot pink	Reviewer agents that approve (`continue`) or reject (`redo`)
-System overview
+
+## Architecture
+
+### Colour Legend
+
+| Colour | Meaning |
+|---|---|
+| Green | Orchestration and routing |
+| Lavender | RAG pipeline |
+| Purple | Shared state and configuration |
+| Light pink | Language-model agents |
+| Hot pink | Reviewer agents |
+
+### System Overview
+
 ```mermaid
 flowchart TB
     user(["User input"])
-    cli["askOmega3.py<br/>terminal chat interface"]
+    cli["askOmega3.py<br/>Terminal interface"]
     ui["Streamlit interface<br/>app.py"]
-    main["main_phase5.py<br/>pipeline orchestrator"]
+    main["main_phase5.py<br/>Pipeline orchestrator"]
 
     subgraph STATE["Shared state and configuration"]
-        cfg["config.py<br/>model name, options,<br/>all system prompts"]
-        hist["OmegaHistory.py<br/>conversation store"]
-        hutil["History_untils.py<br/>history helpers"]
+        cfg["config.py<br/>Model settings and prompts"]
+        hist["OmegaHistory.py<br/>Conversation store"]
+        hutil["History_untils.py<br/>History helpers"]
         hist <--> hutil
     end
 
     subgraph ROUTING["Routing"]
-        router["router.py<br/>route classifier"]
-        routerLLM["Ollama agent<br/>router system prompt"]
+        router["router.py<br/>Route classifier"]
+        routerLLM["Ollama agent<br/>Router prompt"]
         decision{"Route decision"}
-        router <-->|"prompt and reply"| routerLLM
+        router <-->|"Prompt and reply"| routerLLM
         router --> decision
     end
 
-    subgraph DIRECT["Direct path (no web sources)"]
-        dRouter["router.py Direct<br/>direct path handler"]
-        dGen["Ollama agent<br/>main system prompt"]
-        dRev["Ollama agent R<br/>direct reviewer"]
+    subgraph DIRECT["Direct path"]
+        dRouter["Direct path handler"]
+        dGen["Ollama agent<br/>Main prompt"]
+        dRev["Ollama agent R<br/>Direct reviewer"]
         dRouter --> dGen
         dGen --> dRev
         dRev -->|"redo, max 2"| dGen
     end
 
     subgraph SEARCH["Search path (RAG)"]
-        sRouter["router.py Search<br/>search path handler"]
-        rewriter["rewriter.py<br/>query rewriting"]
-        rewriterLLM["Ollama agent<br/>rewriter system prompt"]
-        mf["main_formated.py<br/>retrieval and formatting"]
-        sRev["Ollama agents R and R_2<br/>retrieval reviewer"]
-        answer["Ollama agent<br/>answer generation"]
+        sRouter["Search path handler"]
+        rewriter["rewriter.py<br/>Query rewriting"]
+        rewriterLLM["Ollama agent<br/>Rewriter prompt"]
+        mf["main_formated.py<br/>Retrieval and formatting"]
+        sRev["Ollama agents R and R_2<br/>Retrieval reviewer"]
+        answer["Ollama agent<br/>Answer generation"]
         sRouter --> rewriter
         rewriter <--> rewriterLLM
         rewriter --> mf
@@ -94,7 +110,7 @@ flowchart TB
     decision -->|"direct_LLM"| dRouter
     decision -->|"search"| sRouter
     dRev -->|"continue"| main
-    answer -->|"cited answer"| main
+    answer -->|"Cited answer"| main
 
     cfg -.-> router
     cfg -.-> dGen
@@ -117,8 +133,11 @@ flowchart TB
     class routerLLM,dGen,rewriterLLM,answer llm
     class dRev,sRev review
 ```
-Search path in detail
-The retrieval pipeline is coordinated by `main_formated.py`. A temporary vector collection is created for each question and deleted once the answer has been produced, so nothing leaks between questions.
+
+### Search Path in Detail
+
+The retrieval pipeline is coordinated by `main_formated.py`. Each question creates a temporary vector collection, which is deleted after the answer is generated.
+
 ```mermaid
 sequenceDiagram
     participant M as main_phase5.py
@@ -131,34 +150,41 @@ sequenceDiagram
     participant R as Reviewer agent
     participant G as Answer agent
 
-    M->>S: question and recent history
-    S->>W: question and recent history
-    W-->>S: standalone search query
-    S->>F: search query
-    F->>V: Step 1: create temporary collection
-    F->>A: Step 2: search the web, download and extract pages
-    A-->>F: articles (title, URL, text)
-    F->>C: Step 3: split text into overlapping chunks
-    C-->>F: chunks
-    F->>V: Step 4: embed and store chunks
-    F->>V: Step 5: retrieve the top 6 chunks
-    V-->>F: chunks with title, URL and distance
-    F->>F: Step 6: format numbered sources
-    F-->>S: formatted sources
-    S->>R: question and formatted sources
-    alt sources are good enough
+    M->>S: Question and recent history
+    S->>W: Question and recent history
+    W-->>S: Standalone search query
+    S->>F: Search query
+
+    F->>V: 1. Create temporary collection
+    F->>A: 2. Search, download and extract pages
+    A-->>F: Articles (title, URL, text)
+    F->>C: 3. Split into overlapping chunks
+    C-->>F: Chunks
+    F->>V: 4. Embed and store chunks
+    F->>V: 5. Retrieve top 6 chunks
+    V-->>F: Chunks with title, URL and distance
+    F->>F: 6. Format numbered sources
+
+    F-->>S: Formatted sources
+    S->>R: Question and formatted sources
+
+    alt Sources are sufficient
         R-->>S: continue
-        S->>G: question and formatted sources
-        G-->>S: answer with citations
-    else sources are weak (max 2 redo attempts)
+        S->>G: Question and formatted sources
+        G-->>S: Cited answer
+    else Sources are insufficient (max 2 retries)
         R-->>S: redo
-        S->>F: search again
+        S->>F: Search again
     end
-    S-->>M: final answer
-    F->>V: delete temporary collection
+
+    S-->>M: Final answer
+    F->>V: Delete temporary collection
 ```
-Review and retry logic
-Both reviewers follow the same bounded loop. The last attempt is always published, so the system can never loop forever.
+
+### Review and Retry Logic
+
+Both reviewers follow the same bounded review process. The final attempt is published regardless of the reviewer's decision, preventing infinite loops.
+
 ```mermaid
 flowchart LR
     gen["Generate attempt"] --> rev{"Reviewer agent"}
@@ -166,71 +192,90 @@ flowchart LR
     rev -->|"redo and attempts remain"| gen
     rev -->|"redo and no attempts remain"| last(["Publish last attempt"])
 ```
+
 ---
-How a Question Is Processed
-Input. The user's message arrives through `askOmega3.py` (terminal) or the Streamlit interface and is passed to `main_phase5.py`.
-Routing. `router.py` asks a small classifier agent for exactly one word: `search` or `direct_LLM`. Greetings, conversation-only requests (such as "add 200 to the last answer"), text editing, and simple arithmetic go to the direct path. Facts, current information, products and explanations go to search.
-Direct path. A generation agent answers from the conversation and general ability. A reviewer agent (R) checks that the answer neither states unverified real-world facts nor refuses to answer. It replies `continue` or `redo`, with at most two redo attempts.
-Search path.
-`rewriter.py` converts the message and recent history into one standalone search query.
-`main_formated.py` runs the retrieval pipeline (steps 1 to 6 in the sequence diagram above): search, extraction, chunking, embedding, storage, retrieval and formatting.
-A reviewer agent (R, with R_2 for a retry) judges whether the retrieved sources actually contain the answer. If not, the search is repeated, up to two times.
-An answer agent writes a response using only the numbered sources, with `[n]` citations.
-Output. The final answer returns through `main_phase5.py` to the interface.
+
+## How a Question Is Processed
+
+1. **Input:** The message arrives through `askOmega3.py` or the Streamlit interface and is passed to `main_phase5.py`.
+2. **Routing:** `router.py` classifies the request as `search` or `direct_LLM`.
+3. **Direct path:** A generation agent answers using conversation context and general model knowledge. A reviewer checks the response and can request up to two retries.
+4. **Search path:**
+   - `rewriter.py` converts the question and recent history into a standalone search query.
+   - `main_formated.py` searches the web, extracts pages, creates chunks, generates embeddings and retrieves the top six relevant chunks.
+   - A retrieval reviewer evaluates whether the sources contain sufficient evidence. If necessary, the search is repeated up to two times.
+   - An answer agent generates a response using only the numbered sources and includes `[n]` citations.
+5. **Output:** The final response returns through `main_phase5.py` to the selected interface.
+
 ---
-Agents and Their Contracts
-Every agent has a single responsibility, a dedicated system prompt stored in `config.py`, and a strictly defined output.
-Agent	Called from	Receives	Must return
-Router	`router.py`	Latest message and recent history	`search` or `direct_LLM` (one word)
-Rewriter	`rewriter.py`	Latest message and recent history	One standalone search query, maximum 12 words
-Direct generator	`router.py` Direct	Question and history	A natural-language answer, no web facts
-Direct reviewer (R)	`router.py` Direct	Conversation, question and response	`continue` or `redo`
-Retrieval reviewer (R, R_2)	Search path	Question and formatted sources	`continue` or `redo`
-Answer agent	Search path	Question and formatted sources	Answer using only the sources, with `[n]` citations
+
+## Agents and Their Contracts
+
+Each agent has one responsibility, a dedicated system prompt in `config.py` and a defined output format.
+
+| Agent | Responsibility | Expected output |
+|---|---|---|
+| Router | Classifies the request | `search` or `direct_LLM` |
+| Rewriter | Creates a standalone query | Maximum 12 words |
+| Direct generator | Answers without web retrieval | Natural-language answer |
+| Direct reviewer (R) | Reviews direct responses | `continue` or `redo` |
+| Retrieval reviewer (R, R_2) | Evaluates source quality | `continue` or `redo` |
+| Answer agent | Generates source-based answers | Answer with `[n]` citations |
+
 ---
-Design Decisions
-Separate generation from review. A model that writes an answer is poor at judging it. Independent reviewer prompts with a single decision (`continue` or `redo`) are simpler to test, tune and debug than one prompt that does everything.
-Two reviewers with different jobs. The direct reviewer cannot see sources, so it checks for unverified real-world facts and refusals. The retrieval reviewer judges whether the evidence is present before any answer is written, which prevents the answer agent from filling gaps from memory.
-Strict output contracts. Router and reviewer prompts demand a single word, and the code treats anything else as a safe default (`search` for the router, `redo` for the reviewers). Free-text responses cannot break the control flow.
-Bounded loops. Each review loop allows at most two redo attempts and publishes the final attempt regardless. This caps latency and removes any risk of an infinite loop.
-Grounding over fluency. Search answers may only use the supplied sources. The system prompt requires citations, forbids invented links, and provides an exact fallback sentence for missing information.
-Ephemeral retrieval store. Each source-based question gets its own in-memory ChromaDB collection that is deleted afterwards. Retrieval for one question can never be polluted by pages from another.
-Modular, independently testable components. Search, chunking, vector storage, formatting and the agents live in separate modules, so each can be tested without running the whole pipeline.
+
+## Design Decisions
+
+- **Separate generation and review:** Independent agents make the system easier to test, tune and debug.
+- **Two independent reviewers:** The direct reviewer checks responses without sources, while the retrieval reviewer evaluates evidence before answer generation.
+- **Strict output contracts:** Agents return predefined outputs. Invalid router responses default to `search`, while invalid reviewer responses default to `redo`.
+- **Bounded retries:** Each review loop allows at most two retries, preventing infinite execution.
+- **Grounding over fluency:** Search answers must use supplied sources, include citations and follow an exact fallback response when evidence is missing.
+- **Ephemeral retrieval:** Each question gets its own temporary ChromaDB collection, preventing retrieved content from leaking between questions.
+- **Modular architecture:** Search, chunking, vector storage, formatting and agent logic are maintained independently for easier testing and maintenance.
+
 ---
-Technology Stack
-Area	Technology
-Language	Python
-Local LLM runtime	Ollama
-Language model	Llama 3.1 (8B)
-Web search	DDGS (DuckDuckGo)
-Page download	Requests
-Content extraction	Trafilatura
-Embeddings	Sentence Transformers, `all-MiniLM-L6-v2` (384 dimensions)
-Vector database	ChromaDB (ephemeral client, one collection per question)
-Web interface	Streamlit (localhost only)
-Testing	Pytest
-Version control	Git and GitHub
-Retrieval settings: chunk size 300 words, overlap 50 words, top 6 chunks per question.
+
+## Technology Stack
+
+| Area | Technology |
+|---|---|
+| Programming language | Python |
+| Local LLM runtime | Ollama |
+| Language model | Llama 3.1 (8B) |
+| Web search | DDGS (DuckDuckGo) |
+| Page downloading | Requests |
+| Content extraction | Trafilatura |
+| Embeddings | Sentence Transformers (`all-MiniLM-L6-v2`) |
+| Vector database | ChromaDB |
+| Web interface | Streamlit |
+| Testing | Pytest |
+| Version control | Git and GitHub |
+
+**Retrieval configuration:** 300-word chunks, 50-word overlap and top 6 retrieved chunks per question. The embedding model produces 384-dimensional vectors.
+
 ---
-Project Structure
-```
+
+## Project Structure
+
+```text
 OmegaV1/
 ├── app.py                      # Streamlit web interface
 ├── Scrach/
-│   ├── Phase3/                 # first sourced-answer prototype and prompt iterations
-│   ├── Phase4/                 # RAG pipeline (chunking, vector store, retrieval)
-│   └── Phase5/                 # current pipeline
-│       ├── askOmega3.py        # terminal chat interface
-│       ├── main_phase5.py      # pipeline orchestrator
-│       ├── router.py           # route classifier, direct and search handlers
-│       ├── rewriter.py         # query rewriting
-│       ├── article.py          # web search, download, text extraction
-│       ├── chunking.py         # overlapping text chunks
-│       ├── VectorStore.py      # embeddings, ChromaDB collections, retrieval
-│       ├── main_formated.py    # retrieval pipeline and source formatting
-│       ├── OmegaHistory.py     # conversation store
-│       ├── History_untils.py   # history helpers
-│       └── config.py           # model settings and system prompts
+│   ├── Phase3/                 # Sourced-answer prototype
+│   ├── Phase4/                 # RAG pipeline development
+│   └── Phase5/                 # Current pipeline
+│       ├── askOmega3.py        # Terminal chat interface
+│       ├── main_phase5.py      # Pipeline orchestrator
+│       ├── router.py           # Routing and request handlers
+│       ├── rewriter.py         # Query rewriting
+│       ├── article.py          # Web search and extraction
+│       ├── chunking.py         # Text chunking
+│       ├── VectorStore.py      # Embeddings and ChromaDB
+│       ├── main_formated.py    # Retrieval and formatting
+│       ├── OmegaHistory.py     # Conversation store
+│       ├── History_untils.py   # History helpers
+│       └── config.py           # Model settings and prompts
 ├── Tests/
 │   ├── test_chunking.py
 │   ├── test_vectorstore.py
@@ -239,13 +284,19 @@ OmegaV1/
 ├── README.md
 └── .gitignore
 ```
+
 ---
-Getting Started
-Prerequisites
-Python 3.11 or newer
-Ollama installed and running
-About 16 GB of RAM is comfortable for the 8B model. Machines with 8 GB can use a smaller model by changing the model name in `config.py`.
-Installation
+
+## Getting Started
+
+### Prerequisites
+
+- Python 3.11 or newer
+- Ollama installed and running
+- Approximately 16 GB RAM recommended for the 8B model. Smaller models can be configured in `config.py`.
+
+### Installation
+
 ```bash
 # 1. Clone the repository
 git clone https://github.com/shadbinkabirjuboraj-ctrl/OmegaV1.git
@@ -262,67 +313,103 @@ pip install -r requirements.txt
 # 4. Download the language model
 ollama pull llama3.1:8b
 ```
-The first run also downloads the embedding model (about 90 MB).
-Run the terminal version
+
+The first run also downloads the embedding model (approximately 90 MB).
+
+### Run the Terminal Interface
+
 ```bash
 python -m Scrach.Phase5.askOmega3
 ```
-Run the web interface (localhost only)
+
+### Run the Streamlit Interface
+
 ```bash
 streamlit run app.py --server.address localhost
 ```
-Run both commands from the project root so that the `Scrach` package imports resolve.
+
+Run both commands from the project root so that Python can resolve the `Scrach` package imports.
+
 ---
-Testing and Evaluation
-Automated tests
+
+## Testing and Evaluation
+
+### Automated Tests
+
+Run the test suite:
+
 ```bash
 pytest
 ```
-Module	Tests passing
-`test_chunking.py`	5 / 5
-`test_vectorstore.py`	4 / 4
-`test_rag.py`	4 / 4
-Total	13 / 13
-Prompt and pipeline evaluation
-Changes to prompts and pipeline behaviour were evaluated against a fixed set of 20 questions covering five behaviours:
-current and time-sensitive facts (to test dates and freshness)
-stable facts (to test citations)
-questions that cannot be answered from the web (to test the fallback sentence)
-opinion questions (to test that no winner is invented)
-vague questions (to test clarification)
-Raw outputs from each run are kept in the repository (for example `Scrach/Phase3/test*_answers.txt` and `Scrach/Phase4/test_answers1.txt`), which makes regressions visible between prompt versions.
+
+| Test module | Passed |
+|---|---:|
+| `test_chunking.py` | 5/5 |
+| `test_vectorstore.py` | 4/4 |
+| `test_rag.py` | 4/4 |
+| **Total** | **13/13** |
+
+### Prompt and Pipeline Evaluation
+
+A fixed set of 20 questions was used to evaluate five behaviours:
+
+1. Current and time-sensitive facts.
+2. Stable facts and citation accuracy.
+3. Questions that cannot be answered from available sources.
+4. Opinion questions where a winner should not be invented.
+5. Vague questions requiring clarification.
+
+Raw outputs are retained in the repository (e.g. `Scrach/Phase3/test*_answers.txt` and `Scrach/Phase4/test_answers1.txt`) to help identify regressions between prompt versions.
+
 ---
-Project Status
-Phase	Scope	Status
-0	Environment setup and Python foundations	Complete
-1	Local LLM chat through Ollama	Complete
-2	Web search, download and text extraction	Complete
-3	Source-grounded answers and prompt iteration	Complete
-4	RAG: chunking, embeddings, ChromaDB retrieval	Complete
-5	Routing, query rewriting, reviewer agents with bounded retries	Complete
-6	Streamlit interface	Core chat interface complete, built around the existing pipeline without modifying it
-Phase 6 was deliberately delivered without changing the Phase 5 pipeline. The interface calls the existing entry point and displays the final answer. Features that need the pipeline to expose more information are listed in the roadmap below.
+
+## Project Status
+
+| Phase | Scope | Status |
+|---|---|---|
+| 0 | Environment setup and Python foundations | Complete |
+| 1 | Local LLM chat through Ollama | Complete |
+| 2 | Web search, downloading and extraction | Complete |
+| 3 | Source-grounded answers and prompt iteration | Complete |
+| 4 | RAG: chunking, embeddings and ChromaDB | Complete |
+| 5 | Routing, rewriting and reviewer agents | Complete |
+| 6 | Streamlit interface | Core chat interface complete |
+
+Phase 6 was deliberately implemented without modifying the existing Phase 5 pipeline. The interface calls the existing entry point and displays the final answer. Features requiring additional pipeline outputs are listed in the roadmap.
+
 ---
-Known Limitations
-Latency. A question can involve several sequential local model calls (routing, rewriting, review, answering). Response time depends on the user's hardware and the model size.
-Reviewer accuracy. The reviewers are small local models and can occasionally approve a weak result or reject a good one. Bounded retries limit the cost of a mistake but do not remove it.
-The direct reviewer cannot verify truth. It flags patterns that indicate unverified real-world facts. It has no access to ground truth.
-Web search reliability. DDGS is an unofficial search wrapper and can be rate limited. Some sites block automated downloads, and those pages are skipped.
-No true real-time data. Prices, scores and similar live values come from page text, which may be stale.
-Interface feedback. The Streamlit interface does not yet show stage-by-stage progress or a structured sources panel, because the pipeline currently returns only the final text.
+
+## Known Limitations
+
+- **Latency:** Multiple sequential local model calls can make responses slow, depending on hardware and model size.
+- **Reviewer accuracy:** Small local models can occasionally approve weak responses or reject good ones. Bounded retries limit the impact.
+- **Direct reviewer limitations:** The direct reviewer cannot independently verify factual accuracy because it has no access to ground truth.
+- **Web search reliability:** DDGS may be rate-limited, and some websites block automated downloads.
+- **Real-time information:** Prices, scores and similar values depend on retrieved webpage content, which may be outdated.
+- **Interface feedback:** The Streamlit interface currently displays final responses only. It does not yet provide stage-by-stage progress or a structured sources panel.
+
 ---
-%%{init: {"themeVariables": {"fontSize": "12px"}, "sequence": {"messageFontSize": 12, "actorFontSize": 12, "noteFontSize": 12}}}%%
-Roadmap
-Structured pipeline result. Return the answer, sources, route, number of attempts and timings as one object, so the interface can display them.
-Live status updates. Add an optional progress callback to the pipeline so the interface can show "Routing", "Searching", "Reviewing" while it works.
-Sources panel. Show clickable source titles, URLs and published dates under each answer.
-Persistent chat history stored in SQLite.
-Scored evaluation harness that runs a fixed question set and logs results per version.
-Performance pass. Share one model configuration across all agents, cache heavy resources, and measure per-stage timings.
-Omega v2: system monitoring module. Collect CPU, memory, disk, network and security information, store it, generate reports, and let Omega answer questions about the machine's own state.
+
+## Roadmap
+
+- **Structured pipeline results:** Return answers, sources, routes, attempts and timings in a single structured object.
+- **Live status updates:** Add progress callbacks for stages such as routing, searching and reviewing.
+- **Sources panel:** Display clickable source titles, URLs and publication dates.
+- **Persistent chat history:** Store conversations using SQLite.
+- **Evaluation harness:** Implement a scored evaluation system that runs fixed questions and records results between versions.
+- **Performance optimisation:** Share model configuration across agents, cache heavy resources and measure execution times.
+- **Omega v2 — System Monitoring:** Collect CPU, memory, disk, network and security information, generate reports and allow Omega to answer questions about the machine's own state.
+
 ---
-Privacy
-Omega runs locally. The language model, embeddings, vector database and chat interface all stay on the user's computer, and the web interface is bound to `localhost`. The only data that leaves the machine are the web search queries sent to DuckDuckGo and the page requests made to the sites it returns. No conversation content is sent to any hosted AI service.
+
+## Privacy
+
+Omega is designed to run locally. The language model, embeddings, vector database and chat interface operate on the user's computer, with the web interface restricted to `localhost`.
+
+The only external requests are web searches sent to DuckDuckGo and page requests made to the websites returned by search. Conversation content is not sent to a hosted AI service.
+
 ---
-Acknowledgements
-Built with Ollama, Llama 3.1, Sentence Transformers, ChromaDB, Trafilatura, DDGS and Streamlit.
+
+## Acknowledgements
+
+Built with [Ollama](https://ollama.com/), [Llama 3.1](https://ollama.com/library/llama3.1), [Sentence Transformers](https://www.sbert.net/), [ChromaDB](https://www.trychroma.com/), [Trafilatura](https://trafilatura.readthedocs.io/), [DDGS](https://github.com/deedy5/ddgs) and [Streamlit](https://streamlit.io/).
